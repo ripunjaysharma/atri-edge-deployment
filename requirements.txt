@@ -1,0 +1,10 @@
+onnxruntime==1.20.1
+numpy==1.26.4
+scikit-learn==1.5.2
+pillow
+fastapi
+uvicorn
+psutil
+pytest
+matplotlib
+onnx
