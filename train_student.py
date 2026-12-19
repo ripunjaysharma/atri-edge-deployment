@@ -18,14 +18,12 @@ OPTIMIZERS = {
     "nadam": (NAdam, dict(lr=2e-3, beta1=0.9, beta2=0.999, eps=1e-8)),
 }
 
-
 def kd_loss(student_logits, teacher_logits, labels, T=4.0, alpha=0.9):
     log_p_student = F.log_softmax(student_logits / T, dim=1)
     log_p_teacher = F.log_softmax(teacher_logits / T, dim=1)
     kl = (log_p_teacher.exp() * (log_p_teacher - log_p_student)).sum(dim=1).mean()
     ce = F.cross_entropy(student_logits, labels)
     return alpha * T * T * kl + (1 - alpha) * ce
-
 
 def fit(net, train_loader, val_loader, opt, base_lr, epochs, device,
         teacher=None, max_batches=0):
@@ -35,17 +33,17 @@ def fit(net, train_loader, val_loader, opt, base_lr, epochs, device,
         opt.lr = cosine_lr(base_lr, epoch, epochs)
         net.train()
         total, count = 0.0, 0
-        for b, (x, y) in enumerate(train_loader):
+        for b, (item, result) in enumerate(train_loader):
             if max_batches and b >= max_batches:
                 break
-            x, y = x.to(device), y.to(device)
-            out = net(x)
+            item, result = item.to(device), result.to(device)
+            out = net(item)
             if teacher is None:
-                loss = F.cross_entropy(out, y)
+                loss = F.cross_entropy(out, result)
             else:
                 with torch.no_grad():
-                    t_out = teacher(x)
-                loss = kd_loss(out, t_out, y)
+                    t_out = teacher(item)
+                loss = kd_loss(out, t_out, result)
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -59,7 +57,6 @@ def fit(net, train_loader, val_loader, opt, base_lr, epochs, device,
         print(history[-1], flush=True)
     return history, best_val, best_epoch
 
-
 def load_frozen_teacher(path, device):
     teacher = make_teacher()
     teacher.load_state_dict(torch.load(path, map_location=device))
@@ -67,7 +64,6 @@ def load_frozen_teacher(path, device):
     for p in teacher.parameters():
         p.requires_grad_(False)
     return teacher
-
 
 def main():
     parser = argparse.ArgumentParser()
@@ -98,7 +94,7 @@ def main():
     train_time = time.time() - start
 
     test_acc = accuracy(net, test_loader, device)
-    print("test acc:", test_acc, "best val:", best_val, "at epoch", best_epoch,
+    print("test acc:", test_acc, "best value:", best_val, "at epoch", best_epoch,
           "train time (s):", train_time)
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
@@ -108,7 +104,6 @@ def main():
                    "params": count_params(net), "test_acc": test_acc,
                    "best_val_acc": best_val, "best_epoch": best_epoch,
                    "train_time_s": train_time, "history": history}, f, indent=2)
-
 
 if __name__ == "__main__":
     main()

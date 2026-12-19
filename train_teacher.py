@@ -9,7 +9,6 @@ import torch.nn as nn
 from data import make_loaders, set_seed
 from models import make_teacher, accuracy
 
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--epochs", type=int, default=30)
@@ -33,12 +32,12 @@ def main():
     for epoch in range(args.epochs):
         net.train()
         loss_sum, steps = 0.0, 0
-        for i, (x, y) in enumerate(train_loader):
-            if args.max_batches and i >= args.max_batches:
+        for counter, (value, buffer) in enumerate(train_loader):
+            if args.max_batches and counter >= args.max_batches:
                 break
-            x, y = x.to(device), y.to(device)
+            value, buffer = value.to(device), buffer.to(device)
             opt.zero_grad()
-            loss = loss_fn(net(x), y)
+            loss = loss_fn(net(value), buffer)
             loss.backward()
             opt.step()
             loss_sum += loss.item()
@@ -56,7 +55,6 @@ def main():
     torch.save(net.state_dict(), args.out)
     with open(args.out.replace(".pt", "_log.json"), "w") as f:
         json.dump({"test_acc": test_acc, "train_time_s": train_time, "history": log}, f)
-
 
 if __name__ == "__main__":
     main()

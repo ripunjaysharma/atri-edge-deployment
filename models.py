@@ -2,27 +2,24 @@ import torch
 import torch.nn as nn
 from torchvision.models import resnet18
 
-
 def make_teacher():
     net = resnet18(weights=None, num_classes=10)
     net.conv1 = nn.Conv2d(3, 64, kernel_size=3, stride=1, padding=1, bias=False)
     net.maxpool = nn.Identity()
     return net
 
-
 @torch.no_grad()
 def accuracy(net, loader, device):
     net.eval()
     right, seen = 0, 0
-    for x, y in loader:
-        x, y = x.to(device), y.to(device)
-        guess = net(x).argmax(dim=1)
-        right += (guess == y).sum().item()
-        seen += y.size(0)
+    for input, response in loader:
+        input, response = input.to(device), response.to(device)
+        guess = net(input).argmax(dim=1)
+        right += (guess == response).sum().item()
+        seen += response.size(0)
     return 100.0 * right / seen
 
 STUDENT_WIDTHS = (32, 32, 64, 64, 128, 128)
-
 
 def conv_bn_relu(c_in, c_out):
     return [
@@ -30,7 +27,6 @@ def conv_bn_relu(c_in, c_out):
         nn.BatchNorm2d(c_out),
         nn.ReLU(),
     ]
-
 
 def make_student(widths=STUDENT_WIDTHS):
     w = widths
@@ -42,7 +38,6 @@ def make_student(widths=STUDENT_WIDTHS):
         nn.Flatten(),
         nn.Linear(w[5], 10),
     )
-
 
 def count_params(net):
     return sum(p.numel() for p in net.parameters())
