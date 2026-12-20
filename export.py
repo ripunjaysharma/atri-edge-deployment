@@ -14,7 +14,9 @@ from onnxruntime.quantization import (
 
 from data import load_data, set_seed
 from models import make_teacher
+from models import make_student, make_teacher
 
+PRUNED_WIDTHS = (16, 16, 32, 32, 64, 64)
 
 def export_onnx(net, path):
     net.eval()
@@ -110,12 +112,71 @@ def quantize_teacher(fp32_path, int8_path, calib_set):
         activation_type=QuantType.QUInt8,
         calibrate_method=CalibrationMethod.MinMax,
     )
+class TeacherPrefix(torch.nn.Module):
+    """Teacher up to layer2 (stage=2) or layer3 (stage=3), then global average pool."""
 
+    def __init__(self, net, stage):
+        super().__init__()
+        self.net = net
+        self.stage = stage
+
+    def forward(self, x):
+        net = self.net
+        x = net.relu(net.bn1(net.conv1(x)))
+        x = net.layer1(x)
+        x = net.layer2(x)
+        if self.stage == 3:
+            x = net.layer3(x)
+        return torch.flatten(net.avgpool(x), 1)
+
+
+def export_prefix(net, stage, path):
+    prefix = TeacherPrefix(net, stage).eval()
+    dummy = torch.randn(1, 3, 32, 32)
+    torch.onnx.export(
+        prefix, dummy, path, opset_version=17,
+        input_names=["input"], output_names=["features"],
+        dynamic_axes={"input": {0: "batch"}, "features": {0: "batch"}},
+        dynamo=False,
+    )
+
+
+def export_students(out_dir, test_set):
+    jobs = (
+        ("V2", "v2_student.pt", "v2_student_fp32.onnx", None),
+        ("V3", "v3_student.pt", "v3_student_fp32.onnx", None),
+        ("V4", "v4_pruned.pt", "v4_pruned_fp32.onnx", PRUNED_WIDTHS),
+    )
+    value = torch.stack([test_set[i][0] for i in range(16)])
+    for name, weights, onnx_name, widths in jobs:
+        net = make_student(widths) if widths else make_student()
+        net.load_state_dict(torch.load(os.path.join(out_dir, weights), map_location="cpu"))
+        net.eval()
+        path = os.path.join(out_dir, onnx_name)
+        export_onnx(net, path)
+        with torch.no_grad():
+            torch_out = net(value).numpy()
+        diff = np.abs(torch_out - run_onnx(path, value.numpy())).max()
+        acc = onnx_accuracy(path, test_set)
+        print(f"{name}: peak diff {diff:.2e}  test acc {acc:.2f}  size {os.path.getsize(path) / 1e6:.3f} MB")
+
+
+def export_prefixes(net, out_dir, test_set):
+    value = torch.stack([test_set[i][0] for i in range(16)])
+    for stage, width in ((2, 128), (3, 256)):
+        path = os.path.join(out_dir, f"teacher_prefix_l{stage}.onnx")
+        export_prefix(net, stage, path)
+        with torch.no_grad():
+            torch_out = TeacherPrefix(net, stage).eval()(value).numpy()
+        onnx_out = run_onnx(path, value.numpy())
+        diff = np.abs(torch_out - onnx_out).max()
+        print(f"prefix layer{stage}: shape {onnx_out.shape}  peak diff {diff:.2e}  size {os.path.getsize(path) / 1e6:.2f} MB")
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--weights", default="models/teacher.pt")
     parser.add_argument("--out-dir", default="models")
+    parser.add_argument("--extras", action="store_true", help="export V2/V3/V4 and the teacher prefixes")
     args = parser.parse_args()
 
     set_seed()
@@ -129,7 +190,10 @@ def main():
         torch.load(args.weights, map_location="cpu")
     )
     net.eval()
-
+    if args.extras:
+        export_students(args.out_dir, test_set)
+        export_prefixes(net, args.out_dir, test_set)
+        return
     v0 = os.path.join(args.out_dir, "v0_teacher_fp32.onnx")
     v1 = os.path.join(args.out_dir, "v1_teacher_int8.onnx")
 
