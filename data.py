@@ -11,13 +11,13 @@ CALIB_SIZE = 512
 MEAN = (0.4914, 0.4822, 0.4465)
 STD = (0.2470, 0.2435, 0.2616)
 
-
+# setting all the seeds global, local 
 def set_seed(seed=SEED):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
 
-
+#early preprocessing of data
 def split_data(labels, seed=SEED, per_class=500):
     labels = np.asarray(labels)
     rng = np.random.RandomState(seed)
@@ -52,7 +52,7 @@ def make_transforms():
 
     return train_tf, test_tf
 
-
+#making loader function
 def load_data(root="data"):
     train_tf, test_tf = make_transforms()
 
@@ -94,7 +94,7 @@ def make_loaders(batch_size=128, root="data", workers=0):
     train_loader = DataLoader(
         train_set,
         batch_size=batch_size,
-        shuffle=True,
+        shuffle=True, # for just training shuffle = true 
         generator=gen,
         num_workers=workers,
     )
@@ -108,7 +108,7 @@ def make_loaders(batch_size=128, root="data", workers=0):
 
     test_loader = DataLoader(
         test_set,
-        batch_size=256,
+        batch_size=256,  #increasing batch size for testing and validation
         shuffle=False,
         num_workers=workers,
     )
