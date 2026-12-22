@@ -11,4 +11,6 @@ RUN pip install --no-cache-dir \
     uvicorn==0.58.0 \
     psutil==7.2.2
 
-COPY bench.py ./
+COPY bench.py serve.py ./
+
+CMD ["uvicorn", "serve:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
