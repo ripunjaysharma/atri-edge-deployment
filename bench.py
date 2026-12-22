@@ -34,17 +34,19 @@ def preprocess(image):
     return (x - MEAN) / STD
 
 
-def load_tree(models, name):
+def load_tree(models, name, depth=None):
     import joblib  # imported here so ONNX variants are not charged for sklearn
 
-    with open(os.path.join(models, "trees_log.json")) as f:
-        rows = json.load(f)[name]
-    depth = max(rows, key=lambda d: rows[d]["val_acc"])
+    if depth is None:
+        # no depth asked for: use the one with the best validation accuracy
+        with open(os.path.join(models, "trees_log.json")) as f:
+            rows = json.load(f)[name]
+        depth = max(rows, key=lambda d: rows[d]["val_acc"])
     path = os.path.join(models, f"tree_{name}_d{depth}.joblib")
     return joblib.load(path), path, int(depth)
 
 
-def build_predictor(variant, models):
+def build_predictor(variant, models, depth=None):
     """Return (predict(x) -> (class, confidence), list of model files, extra info)."""
     if variant in ONNX_FILES:
         path = os.path.join(models, ONNX_FILES[variant])
@@ -60,7 +62,7 @@ def build_predictor(variant, models):
         return predict, [path], {}
 
     if variant in ("T1", "T2", "T3"):
-        tree, tree_path, depth = load_tree(models, variant)
+        tree, tree_path, depth = load_tree(models, variant, depth)
         files = [tree_path]
         prefix = None
         if variant in PREFIX_FILES:
@@ -121,13 +123,15 @@ def time_calls(predict, images, warmup=100, timed=1000):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--variant", required=True, choices=VARIANTS)
+    parser.add_argument("--depth", type=int, choices=[8, 12, 16, 20],
+                        help="tree depth for T1/T2/T3 (default: best on validation)")
     parser.add_argument("--models", default="/models" if os.path.isdir("/models") else "models")
     args = parser.parse_args()
 
     data = np.load(os.path.join(args.models, "test_images.npz"))
     images, labels, teacher_pred = data["images"], data["labels"], data["teacher_pred"]
 
-    predict, files, info = build_predictor(args.variant, args.models)
+    predict, files, info = build_predictor(args.variant, args.models, args.depth)
     used_tree = info.pop("used_tree", None)
 
     p50, p95 = time_calls(predict, images)
@@ -151,7 +155,8 @@ def main():
 
     out_dir = os.path.join(args.models, "results")
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, f"{args.variant}.json"), "w") as f:
+    name = args.variant if args.depth is None else f"{args.variant}_d{args.depth}"
+    with open(os.path.join(out_dir, f"{name}.json"), "w") as f:
         json.dump(result, f, indent=2)
     print(json.dumps(result, indent=2))
 

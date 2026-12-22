@@ -15,6 +15,7 @@ def run(my_cls, ref_cls, **kw):
             opt.step()
     return (w1 - w2).abs().max().item()
 
-print("SGD  ", run(SGD, torch.optim.SGD, lr=0.05, momentum=0.9, weight_decay=5e-4))
-print("Adam ", run(Adam, torch.optim.Adam, lr=1e-3, weight_decay=5e-4))
-print("NAdam", run(NAdam, torch.optim.NAdam, lr=2e-3, weight_decay=5e-4))
+if __name__ == "__main__":
+    print("SGD  ", run(SGD, torch.optim.SGD, lr=0.05, momentum=0.9, weight_decay=5e-4))
+    print("Adam ", run(Adam, torch.optim.Adam, lr=1e-3, weight_decay=5e-4))
+    print("NAdam", run(NAdam, torch.optim.NAdam, lr=2e-3, weight_decay=5e-4))
