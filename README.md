@@ -10,7 +10,7 @@ peak memory, file size) and misses the accuracy target by 6.90 points
 (86.03 percent against 92.93, target at most 3.0).
 
 | Target for the best variant | Required | V5 measured | Met |
-
+|---|---|---|---|
 | Accuracy drop against V0 | at most 3.0 points | 6.90 points | no |
 | p95 latency, batch 1 | at most 2 ms | 1.24 ms | yes |
 | Peak memory | at most 150 MB | 58.9 MB | yes |
@@ -18,14 +18,14 @@ peak memory, file size) and misses the accuracy target by 6.90 points
 
 ## Results
 
-Units: accuracy in percent; fidelity in percent (share of test images where the model
-agrees with the teacher's prediction, `metrics.json` stores it as a fraction as the schema shows)the size in MB,the latency in ms (batch 1, model call only,
-100 warm-up and 1000 timed calls on test images 0 to 999, one thread)the peak memory in MB read
-from the container's cgroup. Every row ran in its own container with `--memory=512m
---memory-swap=512m --cpus=1`. Test set: 10,000 images.
+Units: accuracy in percent; fidelity in percent (share of test images where the model agrees
+with the teacher's prediction; `metrics.json` stores it as a fraction, as the schema shows); file
+size in MB; latency in ms (batch 1, model call only, 100 warm-up and 1000 timed calls on test
+images 0 to 999, one thread); peak memory in MB, read from the container's cgroup. Every row ran
+in its own container with `--memory=512m --memory-swap=512m --cpus=1`. Test set: 10,000 images.
 
-| Row | Accuracy (%) | Fidelity to teacher (%) | Params | File size | p50 | p95 | Peak memory | Finding |
-
+| Row | Accuracy (%) | Fidelity to teacher (%) | Params | File size (MB) | p50 (ms) | p95 (ms) | Peak memory (MB) | Finding |
+|---|---|---|---|---|---|---|---|---|
 | V0 | 92.93 | 100.00 | 11,173,962 | 44.686 | 24.19 | 26.70 | 174.6 | Teacher: the accuracy reference, but 44.7 MB and a 26.7 ms p95 are far over every budget. |
 | V1 | 92.93 | 99.54 | 11,173,962 | 11.291 | 7.36 | 8.31 | 74.5 | ONNX Runtime INT8 keeps the accuracy (92.93) at a quarter of the size and 3x lower p95, but is still 22x over the size budget. |
 | V2 | 88.63 | 89.59 | 288,746 | 1.156 | 1.55 | 1.85 | 62.4 | The small CNN trained on labels alone loses 4.30 points and meets the p95 target, but at 1.16 MB it is over the size budget. |
