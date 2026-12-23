@@ -11,8 +11,8 @@ import torch.nn as nn
 from sklearn.tree import DecisionTreeClassifier
 from torchvision import datasets
 
-from data import load_data, make_transforms, set_seed, split_data
-from models import make_teacher
+from common.data import load_data, make_transforms, set_seed, split_data
+from common.models import make_teacher
 
 DEPTHS = (8, 12, 16, 20)
 TAUS = (0.80, 0.90, 0.95)

@@ -1,8 +1,8 @@
 import json
 import os
 
-from check_optim import run as optimizer_diff
-from models import count_params, make_student, make_teacher
+from tools.check_optim import run as optimizer_diff
+from common.models import count_params, make_student, make_teacher
 from optim import SGD, Adam, NAdam
 import torch
 

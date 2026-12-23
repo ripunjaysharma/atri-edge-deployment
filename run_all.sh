@@ -23,7 +23,7 @@ BENCH=(--rm --memory=512m --memory-swap=512m --cpus=1 -v "${MODELS}:/models" atr
 if [ "${SKIP_TRAINING:-0}" != "1" ]; then
     # Part 1: teacher, optimizers, students, pruning, INT8
     run python train_teacher.py
-    run python check_optim.py
+    run python -m tools.check_optim
     run python train_student.py --optim sgd --out models/v2_student.pt
     run python train_student.py --optim adam --out models/o2_adam.pt
     run python train_student.py --optim nadam --out models/o3_nadam.pt
@@ -38,7 +38,7 @@ if [ "${SKIP_TRAINING:-0}" != "1" ]; then
 fi
 
 # test images for the container (uint8 pixels, labels, teacher predictions)
-run python make_test_npz.py
+run python -m tools.make_test_npz
 
 # Part 3: the image
 run docker build -t atri-edge:latest .
@@ -68,6 +68,6 @@ done
 run docker images atri-edge:latest
 run python stress.py
 
-run python plots.py
+run python -m tools.plots
 run python -m pytest -q
-run python make_metrics.py
+run python -m tools.make_metrics

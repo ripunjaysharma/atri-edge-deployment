@@ -12,9 +12,9 @@ from onnxruntime.quantization import (
     quantize_static,
 )
 
-from data import load_data, set_seed
-from models import make_teacher
-from models import make_student, make_teacher
+from common.data import load_data, set_seed
+from common.models import make_teacher
+from common.models import make_student, make_teacher
 
 PRUNED_WIDTHS = (16, 16, 32, 32, 64, 64)
 #export onnx function 

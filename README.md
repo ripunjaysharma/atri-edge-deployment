@@ -200,11 +200,12 @@ extra dependency) and returns `variant`, `class_id`, `class_name`, `confidence` 
 | File | Purpose |
 |---|---|
 | `train_teacher.py`, `train_student.py`, `prune.py` | training V0, V2/V3 and the optimizer runs, V4 |
-| `optim.py`, `check_optim.py` | my SGD, Adam, NAdam and the cosine schedule, and the check against torch |
+| `optim.py`, `tools/check_optim.py` | my SGD, Adam, NAdam and the cosine schedule, and the check against torch |
 | `export.py`, `quantize.py` | ONNX export and ONNX Runtime INT8 (V1), my own INT8 (V5) |
 | `tree_mimic.py` | tree distillation (T1 to T3) and the cascade (C1) |
 | `bench.py`, `serve.py`, `stress.py`, `Dockerfile` | Part 3 |
-| `plots.py`, `make_metrics.py`, `make_test_npz.py` | plots, `metrics.json`, test images for the container |
+| `common/` (`data.py`, `models.py`) | shared code: data split and loaders, the teacher and student networks |
+| `tools/` (`plots.py`, `make_metrics.py`, `make_test_npz.py`) | plots, `metrics.json`, test images for the container. Run as `python -m tools.plots` from the repo root |
 | `tests/`, `run_all.sh` | tests and the full pipeline |
 | `stretch/` | stretch goal: tree to C (`tree_to_c.py`, `bench_tree.c`, `run_tree_to_c.sh`, raw results) |
 

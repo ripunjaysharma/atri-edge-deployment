@@ -6,8 +6,8 @@ import time
 import torch
 import torch.nn as nn
 
-from data import make_loaders, set_seed
-from models import accuracy, count_params, make_student
+from common.data import make_loaders, set_seed
+from common.models import accuracy, count_params, make_student
 from optim import SGD
 from train_student import WEIGHT_DECAY, fit, load_frozen_teacher
 

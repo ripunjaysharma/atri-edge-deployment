@@ -6,8 +6,8 @@ import time
 import torch
 import torch.nn as nn
 
-from data import make_loaders, set_seed
-from models import make_teacher, accuracy
+from common.data import make_loaders, set_seed
+from common.models import make_teacher, accuracy
 
 def main():  # defining parameters for teacher training
     parser = argparse.ArgumentParser()

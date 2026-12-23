@@ -2,7 +2,7 @@ import numpy as np
 import torch
 
 from export import export_onnx, run_onnx
-from models import make_teacher
+from common.models import make_teacher
 
 
 def test_v0_onnx_matches_pytorch(tmp_path):
