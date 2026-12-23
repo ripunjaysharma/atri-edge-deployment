@@ -1,6 +1,5 @@
 import argparse
 import os
-
 import numpy as np
 import onnxruntime as ort
 import torch
@@ -11,7 +10,6 @@ from onnxruntime.quantization import (
     QuantType,
     quantize_static,
 )
-
 from common.data import load_data, set_seed
 from common.models import make_teacher
 from common.models import make_student, make_teacher

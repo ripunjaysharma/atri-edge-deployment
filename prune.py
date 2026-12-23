@@ -2,10 +2,8 @@ import argparse
 import json
 import os
 import time
-
 import torch
 import torch.nn as nn
-
 from common.data import make_loaders, set_seed
 from common.models import accuracy, count_params, make_student
 from optim import SGD

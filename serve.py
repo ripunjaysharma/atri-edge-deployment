@@ -1,7 +1,6 @@
 import io
 import os
 import time
-
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from PIL import Image

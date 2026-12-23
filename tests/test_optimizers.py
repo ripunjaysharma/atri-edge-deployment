@@ -1,6 +1,5 @@
 import pytest
 import torch
-
 from optim import SGD, Adam, NAdam
 
 

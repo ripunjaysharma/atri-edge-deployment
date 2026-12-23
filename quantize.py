@@ -1,7 +1,6 @@
 import argparse
 import json
 import os
-
 import numpy as np
 import onnx
 import torch
@@ -9,7 +8,6 @@ import torch.nn as nn
 import torch.nn.functional as F
 from onnx import TensorProto, helper, numpy_helper
 from torch.utils.data import DataLoader
-
 from common.data import load_data, set_seed
 from export import onnx_accuracy
 from common.models import accuracy, make_student

@@ -1,5 +1,4 @@
 import torch
-
 from quantize import act_params, fake_quant, quantize_weights
 
 # float32 rounding can push the error a hair over scale / 2, so allow a tiny slack

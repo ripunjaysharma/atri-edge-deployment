@@ -1,5 +1,4 @@
 import numpy as np
-
 from tree_mimic import fidelity
 
 
