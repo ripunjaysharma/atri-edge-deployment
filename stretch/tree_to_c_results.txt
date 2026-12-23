@@ -1,0 +1,3 @@
+tree object, .text bytes:   7435
+executable (stripped), bytes: 18632
+{"mismatches_vs_sklearn": 0, "p50_ms": 0.000456, "p95_ms": 0.000783, "loop_mean_ms": 0.000070}

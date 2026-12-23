@@ -7,3 +7,4 @@ models/
 *.onnx
 *.joblib
 .pytest_cache/
+stretch/build/

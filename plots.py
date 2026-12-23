@@ -22,7 +22,7 @@ def load_json(path):
 
 
 def plot_optimizers(out_dir):
-    # one figure, two panels: training loss on the left, validation accuracy on the right
+    # one figure, two panels and training loss on the left, validation accuracy on the right
     fig, (ax_loss, ax_acc) = plt.subplots(1, 2, figsize=(11, 4))
     for name, path in OPTIMIZERS:
         history = load_json(path)["history"]
@@ -43,7 +43,7 @@ def plot_optimizers(out_dir):
 
 
 def plot_pareto(out_dir):
-    # accuracy against p95 latency, one point per row of the results table
+    # accuracy against p95 latency
     points = []
     for row in ROWS:
         r = load_json(f"models/results/{row}.json")
@@ -69,7 +69,7 @@ def plot_pareto(out_dir):
                 offset = (-14, 8)
         ax.annotate(name, (p95, acc), textcoords="offset points", xytext=offset, fontsize=8)
 
-    # the PDF target lines: p95 <= 2 ms, and no more than 3 points below V0
+    # p95 <= 2 ms, and no more than 3 points below V0
     v0_acc = dict((n, a) for n, _, a in points)["V0"]
     ax.axvline(2.0, color="gray", linestyle="--", linewidth=1)
     ax.axhline(v0_acc - 3.0, color="gray", linestyle="--", linewidth=1)

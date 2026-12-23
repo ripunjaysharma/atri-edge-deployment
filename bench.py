@@ -27,7 +27,7 @@ def open_session(path):
     opts.inter_op_num_threads = 1
     return ort.InferenceSession(path, opts, providers=["CPUExecutionProvider"])
 
-
+# standardization and normalizaton
 def preprocess(image):
     """One (32, 32, 3) uint8 image -> (1, 3, 32, 32) normalised float32."""
     x = image[None].transpose(0, 3, 1, 2).astype(np.float32) / 255.0

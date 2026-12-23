@@ -3,14 +3,14 @@ from optim import SGD, Adam, NAdam
 
 def run(my_cls, ref_cls, **kw):
     torch.manual_seed(42)
-    w1 = torch.randn(5, 3, requires_grad=True)
+    w1 = torch.randn(5, 3, requires_grad=True)    #creating identical starting weights
     w2 = w1.detach().clone().requires_grad_(True)
     item = torch.randn(8, 3)
-    mine = my_cls([w1], **kw)
+    mine = my_cls([w1], **kw)   #initializing both optimzers
     ref = ref_cls([w2], **kw)
     for _ in range(10):
         for w, opt in ((w1, mine), (w2, ref)):
-            opt.zero_grad()
+            opt.zero_grad()        #clearing prev gradients
             (w @ item.T).pow(2).mean().backward()
             opt.step()
     return (w1 - w2).abs().max().item()

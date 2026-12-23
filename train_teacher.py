@@ -9,7 +9,7 @@ import torch.nn as nn
 from data import make_loaders, set_seed
 from models import make_teacher, accuracy
 
-def main():
+def main():  # defining parameters for teacher training
     parser = argparse.ArgumentParser()
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--max-batches", type=int, default=0)
@@ -20,7 +20,7 @@ def main():
     set_seed()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("device:", device)
-
+    #diving loader function, data and loss function for teacher
     train_loader, val_loader, test_loader = make_loaders(128, workers=args.workers)
     net = make_teacher().to(device)
     loss_fn = nn.CrossEntropyLoss()
@@ -36,10 +36,10 @@ def main():
             if args.max_batches and counter >= args.max_batches:
                 break
             value, buffer = value.to(device), buffer.to(device)
-            opt.zero_grad()
+            opt.zero_grad() # delete prevous gradients
             loss = loss_fn(net(value), buffer)
-            loss.backward()
-            opt.step()
+            loss.backward()    #training new gradients
+            opt.step()  #update new gradients
             loss_sum += loss.item()
             steps += 1
         sched.step()
@@ -50,7 +50,7 @@ def main():
     test_acc = accuracy(net, test_loader, device)
     train_time = time.perf_counter() - start
     print("test acc:", test_acc, "train time (s):", train_time)
-
+# saving models logs 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     torch.save(net.state_dict(), args.out)
     with open(args.out.replace(".pt", "_log.json"), "w") as f:

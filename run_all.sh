@@ -40,22 +40,29 @@ fi
 # test images for the container (uint8 pixels, labels, teacher predictions)
 run python make_test_npz.py
 
-# Part 3: image, then one throwaway run so the first real container is not charged
-# for loading the libraries from disk
+# Part 3: the image
 run docker build -t atri-edge:latest .
-run docker run "${BENCH[@]}" --variant V5
+
+# The first container after a pause reads its libraries from disk and the cgroup
+# counter charges that to it (V5 read 138 MB cold against 59 MB warm). Every
+# benchmark is therefore run twice, and the second run, which overwrites the
+# first one's result file, is the one that is kept.
+bench() {
+    run docker run "${BENCH[@]}" "$@"
+    run docker run "${BENCH[@]}" "$@"
+}
 
 for v in V0 V1 V2 V3 V4 V5 C1-0.80 C1-0.90 C1-0.95; do
-    run docker run "${BENCH[@]}" --variant "$v"
+    bench --variant "$v"
 done
 for t in T1 T2 T3; do
     for d in 8 12 16 20; do
-        run docker run "${BENCH[@]}" --variant "$t" --depth "$d"
+        bench --variant "$t" --depth "$d"
     done
 done
 # the table rows for T1, T2 and T3 use the depth with the best validation accuracy
 for t in T1 T2 T3; do
-    run docker run "${BENCH[@]}" --variant "$t"
+    bench --variant "$t"
 done
 
 run docker images atri-edge:latest

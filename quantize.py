@@ -16,14 +16,14 @@ from models import accuracy, make_student
 
 PRUNED_WIDTHS = (16, 16, 32, 32, 64, 64)
 
-def fold_bn(conv, bn):
-    scale = bn.weight.detach() / torch.sqrt(bn.running_var + bn.eps)
+def fold_bn(conv, bn):   #combining conv and batch in a layer with weight decay 
+    scale = bn.weight.detach() / torch.sqrt(bn.running_var + bn.eps)   #batch normalization folding
     weight = conv.weight.detach() * scale.view(-1, 1, 1, 1)
     bias = bn.bias.detach() - bn.running_mean * scale
     return weight, bias
 
-
-def fold_student(net):
+#applying the fold function to entire student model layer wise layer
+def fold_student(net):   
     layers = list(net)
     folded = []
     i = 0
@@ -40,12 +40,12 @@ def fold_student(net):
             folded.append(layer)
             i += 1
     return nn.Sequential(*folded)
-def quantize_weights(weight):
+def quantize_weights(weight):   #change the scaling of weights
     shape = (-1,) + (1,) * (weight.dim() - 1)
     flat = weight.reshape(weight.shape[0], -1)
     scale = (flat.abs().max(dim=1).values / 127).clamp(min=1e-12)
     q = torch.round(weight / scale.view(shape)).clamp(-127, 127)
-    return q.to(torch.int8), scale
+    return q.to(torch.int8), scale    
 
 
 def act_params(lo, hi):
@@ -54,7 +54,7 @@ def act_params(lo, hi):
     scale = max((hi - lo) / 255, 1e-12)
     zero_point = int(round(-lo / scale))
     zero_point = max(0, min(255, zero_point))
-    return scale, zero_point
+    return scale, zero_point    
 
 
 def fake_quant(x, scale, zero_point):
@@ -89,7 +89,7 @@ def make_qinfo(folded, ranges):
         qinfo[idx] = {"w_q": w_q, "w_scale": w_scale, "a_scale": a_scale, "a_zp": a_zp}
     return qinfo
 
-
+#to simluate quanitization in pytorch
 class FakeQuantNet(nn.Module):
     def __init__(self, folded, qinfo):
         super().__init__()
@@ -100,10 +100,10 @@ class FakeQuantNet(nn.Module):
         for idx, layer in enumerate(self.folded):
             if idx in self.qinfo:
                 q = self.qinfo[idx]
-                x = fake_quant(x, q["a_scale"], q["a_zp"])
-                shape = (-1,) + (1,) * (q["w_q"].dim() - 1)
+                x = fake_quant(x, q["a_scale"], q["a_zp"])   #quantization and dequantization
+                shape = (-1,) + (1,) * (q["w_q"].dim() - 1)  #quantized integer weights back into approximate fp weights
                 w = q["w_q"].float() * q["w_scale"].view(shape)
-                if isinstance(layer, nn.Conv2d):
+                if isinstance(layer, nn.Conv2d):   #layer convolution or linear layer
                     x = F.conv2d(x, w, layer.bias, padding=1)
                 else:
                     x = F.linear(x, w, layer.bias)
@@ -111,8 +111,7 @@ class FakeQuantNet(nn.Module):
                 x = layer(x)
         return x
 def build_onnx(folded, qinfo, path):
-    nodes, inits = [], []
-    cur = "input"
+    nodes, inits = [], []   #storage for onnx
 
     def add(name, arr):
         inits.append(numpy_helper.from_array(arr, name))
@@ -120,7 +119,7 @@ def build_onnx(folded, qinfo, path):
     for idx, layer in enumerate(folded):
         out = "logits" if idx == len(folded) - 1 else f"t{idx}"
         if idx in qinfo:
-            q = qinfo[idx]
+            q = qinfo[idx]     #define paramaters for quantization
             add(f"a_scale{idx}", np.array(q["a_scale"], dtype=np.float32))
             add(f"a_zp{idx}", np.array(q["a_zp"], dtype=np.uint8))
             add(f"w_q{idx}", q["w_q"].numpy())
@@ -141,7 +140,7 @@ def build_onnx(folded, qinfo, path):
             else:
                 nodes.append(helper.make_node(
                     "Gemm", [f"xdq{idx}", f"wdq{idx}", f"bias{idx}"], [out], transB=1))
-        elif isinstance(layer, nn.ReLU):
+        elif isinstance(layer, nn.ReLU):   #setting up the activation functions for layers for onnx
             nodes.append(helper.make_node("Relu", [cur], [out]))
         elif isinstance(layer, nn.MaxPool2d):
             nodes.append(helper.make_node(

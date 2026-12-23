@@ -35,10 +35,10 @@ def make_pngs(path="models/test_images.npz", count=1000):
 
 
 def post(sock, png):
-    """Send one request in a single write and read the reply.
+    """Send one request in a single write,it shows.
 
-    http.client writes headers and body separately, and through Docker's port
-    forwarding the second write is held back, adding about 40 ms per request.
+    http.client writes headers and body separately and through Docker's port
+    forwarding the second write is held back, adding roughly 40 ms per request.
     """
     head = ("POST /predict HTTP/1.1\r\nHost: 127.0.0.1\r\n"
             "Content-Type: image/png\r\n"
@@ -49,13 +49,13 @@ def post(sock, png):
     reply.read()
     return reply.status
 
-
+#creating dashboard
 def start_server(variant, image):
     docker("rm", "-f", NAME)
     done = docker("run", "-d", "--name", NAME,
-                  "--memory=512m", "--memory-swap=512m", "--cpus=1",
+                  "--memory=512m", "--memory-swap=512m", "--cpus=1",    #labels and limits sets 
                   "-p", f"{PORT}:{PORT}", "-e", f"VARIANT={variant}",
-                  "-v", f"{os.path.abspath('models')}:/models", image)
+                  "-v", f"{os.path.abspath('models')}:/models", image)  
     if done.returncode:
         raise SystemExit(done.stderr)
     for _ in range(120):
@@ -66,7 +66,7 @@ def start_server(variant, image):
                 return
         except OSError:
             time.sleep(0.5)
-    raise SystemExit("server did not start:\n" + docker("logs", NAME).stderr)
+    raise SystemExit("server did not start:\n" + docker("logs", NAME).stderr)   #error for server handling
 
 
 def watch_memory(samples, origin):
